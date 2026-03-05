@@ -9,26 +9,46 @@
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet"/>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    {{-- Critical: sidebar collapse + mobile drawer (works without Alpine) --}}
+    <style>
+        /* Desktop: collapse to narrow strip */
+        @media (min-width: 1024px) {
+            #dashboard-app.sidebar-collapsed .dashboard-sidebar { width: 5rem !important; }
+            #dashboard-app.sidebar-collapsed .dashboard-navbar-wrap { margin-left: 5rem !important; }
+            #dashboard-app.sidebar-collapsed .dashboard-main-wrap { padding-left: 5rem !important; }
+            #dashboard-app.sidebar-collapsed .sidebar-label { display: none !important; }
+            #dashboard-app.sidebar-collapsed .sidebar-chevron-expanded { display: none !important; }
+            #dashboard-app.sidebar-collapsed .sidebar-chevron-collapsed { display: block !important; }
+        }
+        /* Mobile: sidebar hidden off-screen by default */
+        @media (max-width: 1023px) {
+            .dashboard-sidebar { transform: translateX(-100%) !important; transition: transform 0.3s ease-in-out; }
+            .sidebar-overlay { display: none !important; opacity: 0; transition: opacity 0.2s ease-out; }
+            #dashboard-app.sidebar-mobile-open .dashboard-sidebar { transform: translateX(0) !important; }
+            #dashboard-app.sidebar-mobile-open .sidebar-overlay { display: block !important; opacity: 1; }
+        }
+        @media (min-width: 1024px) {
+            .sidebar-overlay { display: none !important; }
+        }
+    </style>
 </head>
-<body class="min-h-screen bg-slate-50 font-sans antialiased" x-data="{ sidebarOpen: false, sidebarExpanded: true }">
-    {{-- Mobile overlay --}}
+<body class="min-h-screen bg-slate-50 font-sans antialiased">
+    <div id="dashboard-app" class="dashboard-app" x-data="{ sidebarOpen: false, sidebarExpanded: true }">
+    {{-- Mobile overlay: show when sidebar open on mobile (vanilla JS + critical CSS above) --}}
     <div
-        x-show="sidebarOpen"
-        x-transition:enter="transition-opacity ease-out duration-200"
-        x-transition:enter-start="opacity-0"
-        x-transition:enter-end="opacity-100"
-        x-transition:leave="transition-opacity ease-in duration-150"
-        x-transition:leave-start="opacity-100"
-        x-transition:leave-end="opacity-0"
-        @click="sidebarOpen = false"
-        class="fixed inset-0 z-30 bg-slate-900/50 lg:hidden"
+        class="sidebar-overlay fixed inset-0 z-30 bg-slate-900/50"
+        data-sidebar-close
         aria-hidden="true"
     ></div>
 
     @include('partials.sidebar')
 
-    <div class="transition-[padding] duration-300 ease-in-out lg:pl-64" :class="{ 'lg:pl-20': !sidebarExpanded }">
+    {{-- Navbar in its own layer above sidebar so dropdown opens on top (margin so it doesn't cover sidebar) --}}
+    <div class="dashboard-navbar-wrap relative z-50 transition-[margin] duration-300 ease-in-out lg:ml-64" :class="{ 'lg:ml-20': !sidebarExpanded }">
         @include('partials.navbar', ['header' => $header ?? 'Dashboard'])
+    </div>
+
+    <div class="dashboard-main-wrap relative z-10 transition-[padding] duration-300 ease-in-out lg:pl-64" :class="{ 'lg:pl-20': !sidebarExpanded }">
 
         <main class="p-4 sm:p-6">
             {{ $slot }}
@@ -41,5 +61,27 @@
             · <a href="mailto:kenzunknowntv@gmail.com" class="text-slate-400 hover:text-brand-blue">Email</a>
         </footer>
     </div>
+    </div>
+
+    {{-- Inline fallback: sidebar toggle works when compiled app.js does not load (e.g. shared hosting) --}}
+    <script>
+(function () {
+    function runSidebarToggle() {
+        var app = document.getElementById('dashboard-app');
+        var btn = document.getElementById('sidebarToggle');
+        if (!app || !btn) return;
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            app.classList.toggle('sidebar-collapsed');
+        });
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', runSidebarToggle);
+    } else {
+        runSidebarToggle();
+    }
+})();
+    </script>
 </body>
 </html>

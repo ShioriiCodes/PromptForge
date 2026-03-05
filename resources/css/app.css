@@ -3,3 +3,25 @@
 @tailwind utilities;
 
 /* PromptForge brand palette (from logo): blue #2E8EEA, orange #FF892B, purple #8B2CE2, dark #333333 */
+
+/* Sidebar collapse: vanilla JS fallback when Alpine doesn't update (e.g. on live site) */
+@media (min-width: 1024px) {
+    #dashboard-app.sidebar-collapsed .dashboard-sidebar {
+        width: 5rem; /* lg:w-20 */
+    }
+    #dashboard-app.sidebar-collapsed .dashboard-navbar-wrap {
+        margin-left: 5rem;
+    }
+    #dashboard-app.sidebar-collapsed .dashboard-main-wrap {
+        padding-left: 5rem;
+    }
+    #dashboard-app.sidebar-collapsed .sidebar-label {
+        display: none !important;
+    }
+    #dashboard-app.sidebar-collapsed .sidebar-chevron-expanded {
+        display: none !important;
+    }
+    #dashboard-app.sidebar-collapsed .sidebar-chevron-collapsed {
+        display: block !important;
+    }
+}
